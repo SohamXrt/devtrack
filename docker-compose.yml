@@ -1,0 +1,93 @@
+services:
+  mongo:
+    image: mongo:7.0
+    container_name: devtrack-mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: "${MONGO_USERNAME:?Set MONGO_USERNAME in root .env}"
+MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD:?Set MONGO_PASSWORD in root .env}"
+      MONGO_INITDB_DATABASE: devtrack
+    volumes:
+      - mongo_data:/data/db
+    # Expose MongoDB only on loopback so host-side API tests can use this container.
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --username
+        - ${MONGO_USERNAME:?MONGO_USERNAME_required}
+        - --password
+        - ${MONGO_PASSWORD:?MONGO_PASSWORD_required}
+        - --authenticationDatabase
+        - admin
+        - --eval
+        - "db.adminCommand('ping').ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - devtrack-network
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: devtrack-server
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://${MONGO_USERNAME:?MONGO_USERNAME_required}:${MONGO_PASSWORD:?MONGO_PASSWORD_required}@mongo:27017/devtrack?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:5000/api/github/callback}
+      GITHUB_TOKEN_ENCRYPTION_KEY: ${GITHUB_TOKEN_ENCRYPTION_KEY:-}
+    ports:
+      - "${API_PORT:-5000}:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - devtrack-network
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: devtrack-client
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - devtrack-network
+
+volumes:
+  mongo_data:
+    name: devtrack-mongo-data
+
+networks:
+  devtrack-network:
+    name: devtrack-network
+    driver: bridge
