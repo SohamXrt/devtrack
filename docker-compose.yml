@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       MONGO_INITDB_ROOT_USERNAME: "${MONGO_USERNAME:?Set MONGO_USERNAME in root .env}"
-MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD:?Set MONGO_PASSWORD in root .env}"
+      MONGO_INITDB_ROOT_PASSWORD: "${MONGO_PASSWORD:?Set MONGO_PASSWORD in root .env}"
       MONGO_INITDB_DATABASE: devtrack
     volumes:
       - mongo_data:/data/db

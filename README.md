@@ -92,7 +92,7 @@ devtrack/
 │   ├── validators/           # Zod schemas
 │   ├── app.js
 │   └── server.js
-├── screenshots/              # Add real app screenshots here
+├── screenshots/              # 01-dashboard.png through 05-github-integration.png
 ├── CODE0_LOG.md               # Required AI-tool activity evidence
 └── README.md
 ```
@@ -166,7 +166,7 @@ devtrack/
 
 DevTrack can connect a GitHub account, link a **public** repository to a project, display its open pull requests and branches, and associate a pull request with a DevTrack task. Use **Sync linked PRs** to refresh pull-request state on demand; this first version does not use webhooks or perform background synchronization. An open pull request moves the linked task to `review` unless it is blocked; a merged pull request moves it to `done`; a closed, unmerged pull request moves a task from `review` back to `in_progress`.
 
-The current assessment implementation is intentionally read-only against GitHub: it requests the `read:user` OAuth scope, lists public repositories, and only calls GitHub GET endpoints. It does not push commits, create branches, edit pull requests, or change repository settings. Private repositories are not supported in this version. GitHub documents that OAuth scopes control token access and recommends GitHub Apps when finer-grained permissions are needed ([OAuth scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps), [OAuth web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)).
+The current assessment implementation is read-only for repository and pull-request operations: it requests the `read:user` OAuth scope, lists public repositories, and uses GitHub GET requests to read repository, branch and pull-request data. The OAuth authorization-code exchange itself uses a POST request. DevTrack does not push commits, create branches, edit pull requests, or change repository settings. Private repositories are not supported in this version. GitHub documents that OAuth scopes control token access and recommends GitHub Apps when finer-grained permissions are needed ([OAuth scopes](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps), [OAuth web flow](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps)).
 
 ### Register a GitHub OAuth App
 
@@ -212,7 +212,7 @@ All endpoints below require the DevTrack JWT except the OAuth callback, which is
 
 Docker Compose starts MongoDB, the Express API and the production React/Nginx frontend together. You do not need to install Node.js or MongoDB on your host; you only need Docker Engine with the Compose plugin.
 
-1. Copy the root environment template and change the secrets: 
+1. Copy the root environment template and change the secrets:
 
    ```bash
    cp .env.example .env
@@ -220,13 +220,13 @@ Docker Compose starts MongoDB, the Express API and the production React/Nginx fr
 
    Set a unique, long `JWT_SECRET` and change `MONGO_PASSWORD` before using this outside a disposable local environment. Keep `.env` private. Use an alphanumeric MongoDB password in this Compose example so it can be safely embedded in the MongoDB URI.
 
-2. Build and start all services: 
+2. Build and start all services:
 
    ```bash
    docker compose up --build -d
    ```
 
-3. Open the application and check service health: 
+3. Open the application and check service health:
 
    - Frontend: http://localhost:8080
    - API health: http://localhost:5000/api/health
@@ -236,7 +236,7 @@ Docker Compose starts MongoDB, the Express API and the production React/Nginx fr
    docker compose logs -f server
    ```
 
-4. Stop the application: 
+4. Stop the application:
 
    ```bash
    docker compose down
@@ -322,18 +322,90 @@ npm run build
 
 ## Screenshots / demonstration
 
-Add genuine screenshots after running the application locally. Suggested captures:
+The screenshots below should be captured from the running DevTrack application and stored in the `screenshots/` directory using these exact filenames. They show the main workflows requested for this assessment.
 
-1. `screenshots/01-dashboard.png` — dashboard overview and project/task statistics.
-2. `screenshots/02-projects.png` — project grid and progress indicators.
-3. `screenshots/03-kanban.png` — project workflow board, including a blocked task with its reason.
-4. `screenshots/04-task-list.png` — search and task filters.
+1. **Dashboard** — project and task overview: `screenshots/01-dashboard.png`
 
-No screenshots are fabricated or included in this source package. A short screen recording can be linked here if one is made.
+   ![DevTrack dashboard](screenshots/01-dashboard.png)
 
-## Code0 development activities
+2. **Projects** — project cards and progress indicators: `screenshots/02-projects.png`
 
-The assessment asks for 3–5 real activities performed with the Code0 VS Code extension. The extension runs in the developer's VS Code environment, which is not accessible from this build environment. Therefore, this repository does **not** claim Code0 activity that did not occur. Complete the evidence log in [`CODE0_LOG.md`](./CODE0_LOG.md) after using the extension on the code and independently verifying each result. Do not submit blank or unverified activity records.
+   ![DevTrack projects](screenshots/02-projects.png)
+
+3. **Kanban board** — workflow columns and a blocked task with its reason: `screenshots/03-kanban.png`
+
+   ![DevTrack Kanban board](screenshots/03-kanban.png)
+
+4. **Task list** — task search and applied project/status/priority filters: `screenshots/04-task-list.png`
+
+   ![DevTrack task list](screenshots/04-task-list.png)
+
+5. **GitHub integration** — linked repository, pull requests and task-linking workflow: `screenshots/05-github-integration.png`
+
+   ![DevTrack GitHub integration](screenshots/05-github-integration.png)
+
+A short screen recording may also be linked here after it has been uploaded. Do not include screenshots containing passwords, access tokens, API keys or other private information.
+
+## Code0 Usage Experience
+
+Code0 (CodeZero by Frigga Labs) was used during the assessment to analyse the existing DevTrack codebase, investigate potential issues and improve the testing strategy.
+
+### Activity 1: Application Architecture Analysis
+
+**Objective:** Understand the architecture and organization of the DevTrack MERN application.
+
+**How Code0 helped:**
+- Analysed the React frontend and Express backend structure.
+- Identified major components, routes, controllers and middleware.
+- Explained MongoDB models and their relationships.
+- Reviewed authentication, JWT handling and GitHub OAuth integration.
+
+**Independent verification:**
+- Reviewed `client/src/App.jsx` and `client/src/services/api.js`.
+- Inspected backend models, controllers, routes and authentication middleware.
+- Checked the existing backend test structure.
+
+**Outcome:** Gained a clear understanding of the application's architecture and how its frontend, backend and database interact. This activity was performed in read-only mode without modifying project files.
+
+### Activity 2: GitHub Integration Bug Investigation
+
+**Objective:** Investigate potential edge cases in DevTrack's GitHub Pull Request synchronization feature.
+
+**How Code0 helped:**
+- Analysed GitHub API error handling and timeout scenarios.
+- Investigated deleted or unavailable pull requests.
+- Identified potential duplicate PR-to-task linking.
+- Examined task status synchronization and ownership checks.
+
+**Independent verification:**
+- Reviewed `server/controllers/githubController.js`.
+- Inspected `server/utils/githubApi.js` and `server/models/Task.js`.
+- Checked `server/routes/githubRoutes.js` and `server/middleware/auth.js`.
+- Cross-checked the reported scenarios against the implementation.
+
+**Outcome:** Identified potential stale GitHub metadata, API error-handling limitations, duplicate PR linking and task status synchronization issues. No production code was modified.
+
+### Activity 3: Backend Test Coverage Analysis
+
+**Objective:** Identify missing test coverage for GitHub integration and task synchronization.
+
+**How Code0 helped:**
+- Analysed existing API and unit tests.
+- Identified missing controller-level GitHub integration tests.
+- Proposed 12 additional test scenarios.
+- Suggested approaches for mocking GitHub API requests and testing authentication, ownership and PR status transitions.
+
+**Independent verification:**
+- Reviewed `server/tests/api.test.js`.
+- Inspected `server/tests/githubApi.test.js`.
+- Checked `server/tests/githubTokenCrypto.test.js`.
+- Reviewed the proposed test expectations against the GitHub controller implementation.
+
+**Outcome:** Produced and reviewed a 12-case test plan for GitHub integration, covering pull-request status transitions, API failures, duplicate linking and cross-user access. The plan was not implemented during this activity, and no additional tests are claimed as passing.
+
+### Overall Experience
+
+Code0 helped me understand the existing application architecture, investigate potential edge cases and identify gaps in backend test coverage. I reviewed its recommendations against the project implementation rather than accepting them blindly. The activities improved my understanding of code quality, API reliability, security and testing practices.
 
 ## Build troubleshooting
 
@@ -355,6 +427,9 @@ Run commands from the directory containing the DevTrack root `package.json`, `cl
 - Task assignment to multiple team members and recurring tasks are outside the current scope.
 - The UI uses browser prompts for the reason when moving a task to Blocked; a dedicated blocker form would be a future UX improvement.
 - No production hosting configuration or live demo URL is included; deploy the API and frontend separately and configure environment variables before public hosting.
+- GitHub pull-request synchronization is manual and has no webhook-based updates. A failed or unavailable pull request can leave previously stored PR metadata on its task.
+- Synchronization can change a task's manually selected status: an open PR can move a task to `review`, and a merged PR can move it to `done` and clear its blocker reason. Review this behaviour before relying on GitHub sync for tasks with manually managed statuses.
+- The current implementation does not enforce a unique PR-to-task link within a project, so the same pull request may be linked to more than one task.
 
 ## Security notes
 
